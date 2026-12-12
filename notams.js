@@ -37,7 +37,14 @@ let getNotams = function (location, finish) {
                 "classification, notamid as \"notamID\", xovernotamid as \"xovernotamID\", " + 
                 "locationdesignator as \"location\", notamtext as text, " + 
                 "validfromtimestamp as \"effectiveStart\", validtotimestamp as \"effectiveEnd\", " + 
-                "validtoestimated as \"estimatedEnd\", issuedtimestamp as issued " + 
+                "validtoestimated as \"estimatedEnd\", issuedtimestamp as issued, " + 
+                // Also kept by nms-client: when it last changed, its schedule (item D),
+                // its Q-line and the whole NOTAM in ICAO format. Older apps read the
+                // names they know and skip the rest.
+                "updatedtimestamp as \"lastUpdated\", schedule, affectedfir as \"affectedFIR\", " + 
+                "selectioncode as \"selectionCode\", traffic, purpose, scope, " + 
+                "minimumfl as \"minimumFL\", maximumfl as \"maximumFL\", coordinates, radius, " + 
+                "icaotext as \"icaoText\" " + 
             "from notams " + 
             "where " +
                 "((locationdesignator = $1 and ((classification in ('DOM', 'FDC') " + 
