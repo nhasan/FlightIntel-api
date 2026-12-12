@@ -1,0 +1,38 @@
+name: Check
+
+# The API has no build step: install what package-lock.json pins, check that
+# every source file parses, and load the route modules, which catches a
+# broken require. Their database pools connect only on first use, so no
+# database is needed. app.js isn't loaded, as it listens on a port.
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        # 18 is what the Docker image runs
+        node-version: [18.x, 20.x, 22.x]
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - uses: actions/setup-node@v4
+      with:
+        node-version: ${{ matrix.node-version }}
+        cache: npm
+
+    - name: Install
+      run: npm ci
+
+    - name: Parse
+      run: for f in *.js; do node --check "$f"; done
+
+    - name: Load the routes
+      run: node -e "require('./notams'); require('./datis'); console.log('routes load')"
