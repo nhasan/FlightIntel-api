@@ -35,4 +35,4 @@ jobs:
       run: for f in *.js; do node --check "$f"; done
 
     - name: Load the routes
-      run: node -e "require('./notams'); require('./datis'); console.log('routes load')"
+      run: node -e "require('./notams'); require('./datis'); require('./tfrs'); console.log('routes load')"

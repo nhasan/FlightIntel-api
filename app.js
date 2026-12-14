@@ -29,6 +29,9 @@ app.use('/notams', notams);
 const datis = require('./datis');
 app.use('/datis', datis);
 
+const tfrs = require('./tfrs');
+app.use('/tfrs', tfrs);
+
 app.listen(port, () => {
   console.log(`Listening on port ${port}!`)
 });
