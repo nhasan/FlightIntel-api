@@ -34,5 +34,8 @@ jobs:
     - name: Parse
       run: for f in *.js; do node --check "$f"; done
 
+    - name: Test the routes
+      run: npm test
+
     - name: Load the routes
       run: node -e "require('./notams'); require('./datis'); require('./tfrs'); console.log('routes load')"

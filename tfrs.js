@@ -17,9 +17,8 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-// The TFRs tfr-client loads from the FAA every few minutes, as JSON: what the
-// app's tfr_list.xml has, in a form apps read directly. Each TFR's JSON is
-// as tfr-client's Tfr class writes it.
+// Keep the original response for callers that do not opt into schedule data.
+// tfr-client stores every area's schedule separately from its original JSON.
 
 const config = require('config')
 const { Pool } = require('pg')
@@ -36,13 +35,19 @@ pool.on('error', (err, client) => {
 })
 
 // The latest load: when it was, and its TFRs in the order the FAA lists them
-let getTfrs = async function () {
+async function getTfrs(includeSchedules) {
     const state = await pool.query("select last_load as \"loaded\", count from tfr_sync_state where id = 1");
-    const tfrs = await pool.query("select data from tfrs order by seq, notam_id");
+    // A row on a pre-upgrade database has no schedules key. Looking it up
+    // through to_jsonb returns null there, so either service can upgrade first.
+    const tfrs = await pool.query(includeSchedules
+        ? "select data, to_jsonb(tfrs)->'schedules' as schedules from tfrs order by seq, notam_id"
+        : "select data from tfrs order by seq, notam_id");
     return {
         loaded: state.rows.length ? state.rows[0].loaded : null,
         count: tfrs.rows.length,
-        tfrs: tfrs.rows.map(row => row.data)
+        tfrs: tfrs.rows.map(row => includeSchedules && Array.isArray(row.schedules)
+            ? { ...row.data, schedules: row.schedules }
+            : row.data)
     };
 }
 
@@ -52,7 +57,8 @@ const router = express.Router();
 router.get('/', async function (req, res) {
     console.log("TFR request from "+req.headers['x-forwarded-for']);
     try {
-        res.type('json').send(JSON.stringify(await getTfrs(), null, 2));
+        const includeSchedules = req.query.include === 'schedules';
+        res.type('json').send(JSON.stringify(await getTfrs(includeSchedules), null, 2));
     } catch (err) {
         console.log(err.message);
         res.status(500).type('json').send(JSON.stringify({ error: err.message }, null, 2));
